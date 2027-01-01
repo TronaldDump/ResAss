@@ -1,0 +1,70 @@
+# 环境变量 / 密钥
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# 论文文件夹(由用户自行放入论文)与入库台账
+/papers/*
+!/papers/README.txt
+papers_ledger.json
+
+# 文献自动获取的本地运行数据(去重历史/人工下载清单, 不入库 git)
+fetch_history.json
+manual_queue.json
+
+# 预筛模式(--screen)的暂存下载区: 未通过全文筛选前不入库也不入 git
+staging_candidates/
+
+# 人工下载暂存区(付费墙论文由用户手动下载, 确认后才移入 papers/ 入库)
+papers_manual/
+
+# chat_paper.py 多轮会话运行时数据(checkpoint / 会话档案 / 索引, 不入 git)
+chats/
+
+# M2 回答缓存(sqlite, 本地运行数据)
+cache/
+
+# Web 端的运行时工作区(文稿草稿 / 任务备份, 由 web/app.py 自动创建)
+web/_workspace/
+
+# 科研助手 Agent 的运行时数据(reports/<任务id>/: checkpoints.sqlite / *.jsonl /
+# .staging / .backups; 与 docs/ 交付物、proposal/ 文稿分离, 不入 git)
+reports/
+
+# 排版中间产物(与 proposal/.gitignore 同口径; docs/ 下编译的 .synctex.gz 等)
+*.synctex.gz
+
+# 引用表的手工备份(成品条目以 paper_citations.json 为准)
+paper_citations.json.bak*
+
+# 文件权限修复的历史报告(本地诊断数据, 不入 git)
+store/acl-repair-*/
+
+# 前后端分离版(backend/ + frontend/)
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+frontend/.npm-cache/
+backend/data/
+backend/.env
+
+frontend/.env.local
+frontend/.env*.local
+
+# 测试/构建缓存
+.pytest_cache/
+
+# P0 评测临时库/LLM 调用缓存（冻结数据集与结果在 eval/ 下单独保留）
+eval/.tmp/
+eval/.cache/
+
+# Agent 联网下载运行时数据（管理员用；普通用户在 backend/data/ 下）
+agent_download_history.json
+citations.json
+
+# DSH 本地会话与技能缓存（非项目内容）
+.dsh/

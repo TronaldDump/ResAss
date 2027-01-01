@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>科研助手 · 本地测试台</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="app">
+
+  <!-- 左侧: 会话列表 -->
+  <aside class="sidebar">
+    <div class="side-head">
+      <span class="logo">◈</span>
+      <div>
+        <h1>科研助手</h1>
+        <small id="backend-line">本地测试台</small>
+      </div>
+    </div>
+
+    <button id="new-chat" class="new-chat">＋ 新对话</button>
+
+    <div class="side-label">会话 <span id="session-count"></span></div>
+    <div id="session-list" class="session-list"></div>
+
+    <div class="side-foot">
+      <button data-view="overview">概览</button>
+      <button data-view="papers">文献</button>
+      <button data-view="citations">引用</button>
+      <button data-view="runs">运行</button>
+      <button id="refresh-health" title="刷新状态">↻</button>
+    </div>
+  </aside>
+
+  <!-- 右侧: 对话 / 数据视图 -->
+  <main class="main">
+
+    <section id="view-chat" class="view active">
+      <header class="chat-head">
+        <div class="chat-title-wrap">
+          <h2 id="chat-title">新对话</h2>
+          <span id="chat-sub" class="hint">问一个需要文献支撑的问题，回答会带页码引用</span>
+        </div>
+        <div class="chat-actions">
+          <div class="act-wrap">
+            <button id="act-btn" class="ctx-chip" title="执行一个可能有副作用的操作">⚙ 行动</button>
+            <div id="act-menu" class="act-menu hidden"></div>
+          </div>
+          <button id="draft-pdf" class="ctx-chip hidden" title="预览 agent 写出的成稿全文 PDF">成稿 PDF</button>
+          <button id="ctx-chip" class="ctx-chip hidden" title="查看上下文压缩状态">上下文</button>
+          <label class="k-label">切片 <input id="ask-k" type="number" min="1" max="30" value="8"></label>
+          <button id="del-chat" class="ghost" title="删除当前会话">删除</button>
+        </div>
+      </header>
+
+      <div id="messages" class="messages">
+        <div class="empty-state" id="chat-empty">
+          <div class="big">◈</div>
+          <p>从一个问题开始。每条回答都会标注命中的原文切片与页码，可展开核对。</p>
+          <div class="samples">
+            <button data-sample="有哪些文献讨论了这一研究问题？">有哪些文献讨论了这一研究问题？</button>
+            <button data-sample="如何比较这些研究使用的方法？">如何比较这些研究使用的方法？</button>
+            <button data-sample="目前这个领域存在哪些主要争议？">目前这个领域存在哪些主要争议？</button>
+            <button data-sample="在第二章补充一小节，梳理主要研究方法与证据" data-mode="write">✎ 写稿：第二章补研究方法</button>
+          </div>
+        </div>
+      </div>
+
+      <footer class="composer">
+        <div class="mode-switch" id="mode-switch" title="问答只回答；写稿会把结果写进 proposal/ 的 .tex">
+          <button data-mode="ask" class="active">问答</button>
+          <button data-mode="write">写稿</button>
+        </div>
+        <textarea id="ask-q" rows="2" placeholder="输入问题…（Ctrl+Enter 发送）"></textarea>
+        <button id="ask-go" class="primary">发送</button>
+      </footer>
+
+      <!-- 上下文面板: 展示"模型这一轮实际看到的历史" -->
+      <div id="ctx-panel" class="ctx-panel hidden" role="dialog" aria-label="上下文压缩状态">
+        <div class="ctx-head">
+          <h3>上下文 · 模型实际看到的历史</h3>
+          <button id="ctx-close" class="ghost">关闭</button>
+        </div>
+        <div id="ctx-stats" class="ctx-stats"></div>
+        <div class="ctx-sec">
+          <h4>会话档案（L2 · 结构化长期事实）</h4>
+          <div id="ctx-digest" class="ctx-digest"></div>
+        </div>
+        <div class="ctx-sec">
+          <h4>此前对话摘要（L1 · 散文）</h4>
+          <pre id="ctx-summary" class="ctx-pre"></pre>
+        </div>
+        <div class="ctx-sec">
+          <h4>拼进 system 的原文</h4>
+          <pre id="ctx-block" class="ctx-pre"></pre>
+        </div>
+        <div class="ctx-foot">
+          <span class="hint">重建会再调一次模型，用当前摘要 + 未折叠轮次重新生成。</span>
+          <button id="ctx-recompact" class="primary">重建摘要</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-overview" class="view">
+      <header class="view-head"><h2>概览</h2><span class="hint">库内家底与存储分工</span></header>
+      <div class="view-body">
+        <div class="cards" id="cards"></div>
+        <div class="row">
+          <div class="box"><h3>文献状态分布</h3><div id="status-dist" class="dist"></div></div>
+          <div class="box"><h3>存储分工</h3>
+            <ul class="kv">
+              <li><span>Postgres</span><em>元数据 / 引用 / 缓存 / 会话 / 运行</em></li>
+              <li><span>Qdrant</span><em>切片向量（检索唯一来源）</em></li>
+              <li><span>磁盘</span><em>PDF 全文</em></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-papers" class="view">
+      <header class="view-head"><h2>文献</h2><span class="hint" id="papers-info"></span></header>
+      <div class="view-body">
+        <div class="toolbar">
+          <input id="papers-q" type="search" placeholder="按文件名搜索…">
+          <select id="papers-status">
+            <option value="">全部状态</option>
+            <option value="ingested">已入库</option>
+            <option value="missing">已移走</option>
+            <option value="rejected">已拒收</option>
+          </select>
+          <button id="papers-refresh">刷新</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>文件</th><th class="num">切片</th><th>状态</th><th>sha</th><th>入库时间</th><th></th></tr></thead>
+            <tbody id="papers-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-citations" class="view">
+      <header class="view-head"><h2>引用</h2><span class="hint" id="cites-info"></span></header>
+      <div class="view-body">
+        <div class="toolbar">
+          <input id="cites-q" type="search" placeholder="搜索作者 / 年份 / 题名…">
+          <label class="check"><input id="cites-unverified" type="checkbox"> 只看未核证</label>
+          <button id="cites-refresh">刷新</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>文献</th><th>正文引用键</th><th>状态</th><th>GB/T 条目</th></tr></thead>
+            <tbody id="cites-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-runs" class="view">
+      <header class="view-head"><h2>运行</h2><span class="hint">每次提问都会留下记录与过程事件</span></header>
+      <div class="view-body">
+        <div class="toolbar"><button id="runs-refresh">刷新</button></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>时间</th><th>问题</th><th>状态</th><th>耗时</th><th></th></tr></thead>
+            <tbody id="runs-body"></tbody>
+          </table>
+        </div>
+        <div id="events-box" class="box hidden">
+          <h3>事件流 <code id="events-run"></code></h3>
+          <div id="events"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<!-- 右侧 PDF 预览（浏览器内置阅读器；#page=N 定位到切片页码） -->
+<aside id="pdf-panel" class="pdf-panel hidden" aria-label="PDF 预览">
+  <div class="pdf-head">
+    <span id="pdf-title" class="pdf-title">PDF</span>
+    <a id="pdf-open" class="ghost pdf-link" href="#" target="_blank" rel="noopener">新窗口</a>
+    <button id="pdf-close" class="ghost">关闭</button>
+  </div>
+  <iframe id="pdf-frame" title="PDF 预览"></iframe>
+</aside>
+
+<script src="/static/render.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>

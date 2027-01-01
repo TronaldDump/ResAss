@@ -1,0 +1,3 @@
+# store/ 所需的 Postgres 依赖(与 CLI 依赖分开, 不逼现有脚本安装)
+# 驱动自带 libpq(binary wheel), 不需要另装 Postgres 客户端。
+psycopg[binary]>=3.2,<4

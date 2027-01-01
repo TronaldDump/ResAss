@@ -1,0 +1,38 @@
+stateDiagram-v2
+    direction TB
+
+    state "agent：调用 LLM，判断回答或发起工具调用" as agent
+    state "dispatch_tool：取 pending_calls 队首工具" as dispatch_tool
+    state "section_gate：让用户选择要修改的章节" as section_gate
+    state "approval_gate：让用户确认批量删除" as approval_gate
+    state "resolve_human：校验人工答案并落地结果" as resolve_human
+
+    [*] --> agent: 新 run 开始，输入历史与本轮问题
+
+    agent --> [*]: 无 tool_calls，输出最终回答
+    agent --> dispatch_tool: 有 tool_calls，写入 pending_calls
+
+    dispatch_tool --> dispatch_tool: 安全工具执行完，且 pending_calls 仍非空
+    dispatch_tool --> agent: 工具执行完，pending_calls 为空
+
+    dispatch_tool --> section_gate: 遇到 ask_section_choice
+    dispatch_tool --> approval_gate: delete_sections 命中审批策略
+
+    section_gate --> resolve_human: interrupt 恢复，拿到 section_id 或 cancelled
+    approval_gate --> resolve_human: interrupt 恢复，拿到 approved 或 cancelled
+
+    resolve_human --> dispatch_tool: 已生成 ToolMessage，仍有 pending_calls
+    resolve_human --> agent: 已生成 ToolMessage，队列清空
+
+    note right of section_gate
+      只调用 interrupt(pending_human)
+      不做章节读取或写入
+      恢复时该节点重新执行
+    end note
+
+    note right of approval_gate
+      只调用 interrupt(pending_human)
+      不做删除、不写数据库
+      真正的删除在 resolve_human
+      且必须 approved=true
+    end note

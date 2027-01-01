@@ -1,0 +1,22 @@
+services:
+  db:
+    image: postgres:16
+    container_name: resass-pg-dev
+    environment:
+      POSTGRES_USER: resass
+      POSTGRES_PASSWORD: resass
+      POSTGRES_DB: resass
+      # 中文排序用 ICU; postgres:16 镜像默认已编译 ICU
+      LANG: C.UTF-8
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U resass -d resass"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  pgdata:
